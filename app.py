@@ -2,6 +2,8 @@ import streamlit as st
 import math 
 import pandas as pd 
 import plotly.express as px 
+def format_rupiah(value):
+    return f"Rp{value:,.0f}".replace(",", ".") 
 st.set_page_config(
     page_title="Kalkulator Kesiapan Pembayaran UKT",
     page_icon="🎓",
@@ -17,8 +19,11 @@ html, body, [class*="css"], [data-testid="stAppViewContainer"] {
 }
 
 div[data-testid="stMetric"] {
-    background: white;
-    border: 1px solid #E5E7EB;
+    font-size: 22px;
+    word-break: break-word;
+    overflow-wrap: anywhere; 
+    background-color: var(--secondary-background-color);
+    border: 1px solid rgba(128,128,128,0.2);
     border-radius: 16px;
     padding: 20px;
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
@@ -65,7 +70,9 @@ Membantu mahasiswa merencanakan pembayaran UKT melalui analisis tabungan, kekura
 """, unsafe_allow_html=True) 
 
 st.divider()
-
+st.info(
+    "ℹ️ Saat pertama kali dibuka, aplikasi mungkin memerlukan 5–15 detik untuk memuat server."
+)
 st.subheader("📝 Data Perencanaan UKT")
 
 ukt = st.text_input(
@@ -94,39 +101,46 @@ except ValueError:
 hitung = st.button("🚀 Mulai Analisis") 
 
 if hitung:
-
+ 
     if ukt <= 0:
         st.error("Masukkan nominal UKT terlebih dahulu.")
         st.stop()
 
     kekurangan = max(0, ukt - tabungan)
 
-    if dana_bulanan > 0:
-        lama_menabung = math.ceil(kekurangan / dana_bulanan)
-    else:
+    if kekurangan == 0:
         lama_menabung = 0
 
-    persentase = (tabungan / ukt) * 100
+    elif dana_bulanan > 0:
+        lama_menabung = math.ceil(kekurangan / dana_bulanan)
+
+    else:
+        lama_menabung = "-"
+
+    persentase = (tabungan / ukt) * 100 if ukt > 0 else 0
+    persentase = min(persentase, 100)
 
     st.divider()
 
     st.subheader("📊 Ringkasan Perhitungan")
 
-    col1, col2 = st.columns(2)
+    col1, col2 = st.columns(2) 
+    col3, col4 = st.columns(2) 
 
     with col1:
         st.metric("Kesiapan", f"{persentase:.1f}%")
 
     with col2:
-        st.metric("Kekurangan Dana",
-        f"Rp{kekurangan:,.0f}".replace(",", ".")
-    )
-        
+        st.metric("Tabungan", format_rupiah(tabungan))
 
-    st.metric(
-        "Estimasi Waktu Menabung",
-        f"{lama_menabung} Bulan"
-) 
+    with col3:
+        st.metric("Kekurangan Dana", format_rupiah(kekurangan))
+
+    with col4:
+        if lama_menabung == "-":
+            st.metric("Estimasi Waktu", "Belum dihitung")
+        else:
+            st.metric("Estimasi Waktu", f"{lama_menabung} Bulan")
     
     st.write("### 📈 Progress Kesiapan Dana")
 
@@ -171,8 +185,8 @@ if hitung:
         xaxis_title="",
         yaxis_title="Nominal (Rp)",
         height=400,
-        plot_bgcolor="white",
-        paper_bgcolor="white",
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         yaxis=dict(
             tickformat=","
         )
